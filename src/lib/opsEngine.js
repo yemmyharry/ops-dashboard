@@ -1,9 +1,3 @@
-/**
- * Koya Talent — Week 2 AI Operations Reporting Engine
- * Shared normalization, data-quality auditing, and KPI calculation logic.
- * Reference date: 2026-06-30 (all standard reporting periods anchor here).
- */
-
 export const REFERENCE_DATE = '2026-06-30';
 
 export const STANDARD_PERIODS = {

@@ -1,6 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 
-const STORAGE_KEY = 'koya_ops_connection_override';
+const STORAGE_KEY = 'ops_connection_override';
 
 export function getConnectionConfig() {
   let stored = {};
