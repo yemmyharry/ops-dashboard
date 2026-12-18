@@ -2,13 +2,11 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Activity,
   AlertTriangle,
-  BarChart3,
   Briefcase,
   CheckCircle2,
   Clock,
   Database,
   RefreshCw,
-  Settings,
   ShieldAlert,
   Sparkles,
   TrendingUp,
@@ -16,10 +14,8 @@ import {
   XCircle,
 } from 'lucide-react';
 import {
-  clearConnectionConfig,
   createSupabaseClientIfConfigured,
   getConnectionConfig,
-  saveConnectionConfig,
 } from './lib/supabaseClient.js';
 import {
   REFERENCE_DATE,
@@ -86,9 +82,7 @@ export default function App() {
   const [customStart, setCustomStart] = useState('2026-01-01');
   const [customEnd, setCustomEnd] = useState('2026-06-30');
 
-  const [conn, setConn] = useState(() => getConnectionConfig());
-  const [showSettings, setShowSettings] = useState(false);
-  const [formConn, setFormConn] = useState(() => getConnectionConfig());
+  const conn = useMemo(() => getConnectionConfig(), []);
 
   const [loading, setLoading] = useState(false);
   const [triggering, setTriggering] = useState(false);
@@ -214,7 +208,7 @@ export default function App() {
     if (!conn.webhookUrl) {
       setTriggerBanner({
         type: 'warn',
-        text: 'Add your n8n Production Webhook URL in Connection Settings (or VITE_N8N_WEBHOOK_URL) to trigger refreshes from the dashboard.',
+        text: 'Set VITE_N8N_WEBHOOK_URL in your deployment environment variables to trigger refreshes from the dashboard.',
       });
       return;
     }
@@ -250,13 +244,6 @@ export default function App() {
     }
   };
 
-  const handleSaveSettings = (e) => {
-    e.preventDefault();
-    saveConnectionConfig(formConn);
-    setConn(getConnectionConfig());
-    setShowSettings(false);
-  };
-
   const maxRevenueSource = Math.max(
     1,
     ...(salesMetrics.revenue_by_lead_source || []).map((x) => Number(x.revenue) || 0)
@@ -279,16 +266,6 @@ export default function App() {
         </div>
 
         <div className="topbar-actions">
-          <button
-            className="btn"
-            onClick={() => {
-              setFormConn(conn);
-              setShowSettings(true);
-            }}
-          >
-            <Settings size={15} />
-            Connections
-          </button>
           <button className="btn" onClick={loadFromSupabase} disabled={loading || !conn.isConfigured}>
             <RefreshCw size={15} className={loading ? 'spin' : ''} />
             Reload Supabase
@@ -366,8 +343,8 @@ export default function App() {
           <Database size={18} />
           <div>
             <strong>Supabase not connected yet.</strong> Set <code>VITE_SUPABASE_URL</code> and{' '}
-            <code>VITE_SUPABASE_ANON_KEY</code> in Render (or click <strong>Connections</strong> above to test
-            locally), run <code>week2/supabase/schema.sql</code>, and execute your n8n workflow once.
+            <code>VITE_SUPABASE_ANON_KEY</code> in your hosting environment variables, run{' '}
+            <code>week2/supabase/schema.sql</code>, and execute your n8n workflow once.
           </div>
         </div>
       )}
@@ -852,75 +829,6 @@ export default function App() {
           </table>
         </div>
       </section>
-
-      {/* Connection Settings Modal */}
-      {showSettings && (
-        <div className="modal-backdrop" onClick={() => setShowSettings(false)}>
-          <div className="modal" onClick={(e) => e.stopPropagation()}>
-            <h3 style={{ marginTop: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
-              <BarChart3 size={18} color="var(--teal)" />
-              Supabase & n8n Connection Settings
-            </h3>
-            <p style={{ fontSize: 13, color: 'var(--text-muted)' }}>
-              Values are saved in browser <code>localStorage</code> for quick testing, or set via Render
-              environment variables (<code>VITE_SUPABASE_URL</code>, <code>VITE_SUPABASE_ANON_KEY</code>,{' '}
-              <code>VITE_N8N_WEBHOOK_URL</code>).
-            </p>
-            <form onSubmit={handleSaveSettings}>
-              <div className="field">
-                <label>Supabase Project URL</label>
-                <input
-                  type="url"
-                  placeholder="https://xyz.supabase.co"
-                  value={formConn.supabaseUrl}
-                  onChange={(e) => setFormConn({ ...formConn, supabaseUrl: e.target.value })}
-                  required
-                />
-              </div>
-              <div className="field">
-                <label>Supabase Publishable / Anon Key (read-only via RLS)</label>
-                <input
-                  type="text"
-                  placeholder="eyJ... or sb_publishable_..."
-                  value={formConn.supabaseAnonKey}
-                  onChange={(e) => setFormConn({ ...formConn, supabaseAnonKey: e.target.value })}
-                  required
-                />
-              </div>
-              <div className="field">
-                <label>n8n Refresh Webhook URL (optional)</label>
-                <input
-                  type="url"
-                  placeholder="https://your-workspace.app.n8n.cloud/webhook/koya-ops-refresh"
-                  value={formConn.webhookUrl}
-                  onChange={(e) => setFormConn({ ...formConn, webhookUrl: e.target.value })}
-                />
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 18 }}>
-                <button
-                  type="button"
-                  className="btn"
-                  onClick={() => {
-                    clearConnectionConfig();
-                    setConn(getConnectionConfig());
-                    setShowSettings(false);
-                  }}
-                >
-                  Reset to Env Vars
-                </button>
-                <div style={{ display: 'flex', gap: 8 }}>
-                  <button type="button" className="btn" onClick={() => setShowSettings(false)}>
-                    Cancel
-                  </button>
-                  <button type="submit" className="btn btn-primary">
-                    Save & Connect
-                  </button>
-                </div>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
